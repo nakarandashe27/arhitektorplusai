@@ -19,7 +19,7 @@ const field = createParametricField();
 const slideWave = createSlideTransition(stage, field);
 
 stage.addEventListener('play', event => {
-  if (event.target.closest('.is-incoming[data-study]')) slideWave.finish();
+  if (event.target.closest('.is-incoming')) slideWave.finish();
 }, true);
 
 stage.querySelectorAll(waveContainers).forEach(slide => {

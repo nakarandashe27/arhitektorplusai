@@ -83,6 +83,21 @@ button, select { cursor: pointer; }
   --hover: #304934;
   --focus: var(--lime);
 }
+.slide[data-tone="drawing"] {
+  --paper: #d3ddce;
+  --ink: #17241d;
+  --muted: #354b3c;
+  --line: #546c59;
+  --accent: #49622c;
+  --focus: #334e29;
+  background: linear-gradient(118deg, #e1e6d9, var(--paper) 50%, #becebd);
+}
+.slide[data-tone="drawing"] .slide-marks > img { filter: brightness(0); }
+.slide[data-tone="drawing"] .chapter-media > img { box-shadow: 0 .45cqw 1.4cqw rgb(26 42 31 / 14%); }
+.case-slide, .competition {
+  --panel: #2e3b33;
+  --line: #708273;
+}
 h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .sea { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
@@ -91,6 +106,7 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .resources .sea { opacity: .64; mask-image: linear-gradient(90deg, #000, #0002 38%, #0002 62%, #000); }
 
 .masthead {
+  justify-content: flex-end;
   position: absolute;
   top: 3.7cqw;
   inset-inline: var(--pad);
@@ -222,6 +238,9 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .chapter-slide { --header-gap: 1.4cqw; grid-template: minmax(0, 1fr) / minmax(0, 44fr) minmax(0, 51fr); align-items: center; column-gap: 4.5cqw; }
 .chapter-copy { display: grid; gap: 1.15cqw; }
 .chapter-slide h2 { font-size: 4.27cqw; }
+@media (min-aspect-ratio: 1/1), (min-width: 651px) {
+  #visual h2 { font-size: 3.8cqw; }
+}
 .chapter-slide .lead { max-width: 37cqw; font-size: 1.85cqw; }
 .chapter-media, .chapter-media > img { border-radius: var(--card-radius); }
 .chapter-media > img { display: block; width: 100%; }
@@ -349,7 +368,16 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .sintez-copy p { margin-top: 1.35cqw; max-width: 33cqw; font-size: 1.8cqw; }
 .sintez-copy .ref-code { font-size: 1.45cqw; }
 .ref-code b { margin-left: .5cqw; font-family: var(--mono); color: var(--accent); }
-#try-sintez .resource-cards img { width: 23cqw; height: 23cqw; }
+#try-sintez .resource-cards img { width: 21cqw; height: 21cqw; padding: 1cqw; background: #fff; }
+#try-sintez .resource-cards a {
+  gap: .75cqw;
+  padding: .8cqw .8cqw 1.05cqw;
+  background: #f0f3e8;
+  color: #17241d;
+  border-color: #d5dfcc;
+}
+#try-sintez .resource-cards strong { font-size: 1.45cqw; }
+
 
 :is(.recording, .competition-views, .route-list a, .resource-cards a, .answer-list button) {
   border-radius: var(--card-radius);
@@ -369,23 +397,6 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
   border-color: var(--accent);
 }
 :is(.answer-list, .view-choices) button[aria-pressed="true"] { background: var(--fold-orange); color: var(--fold-ink); border-color: var(--fold-orange); }
-
-.card-tilt {
-  position: relative;
-  isolation: isolate;
-  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-}
-.card-tilt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at var(--tilt-light-x, 50%) var(--tilt-light-y, 50%), rgb(223 247 225 / var(--tilt-glare, 20%)), transparent 57%);
-  pointer-events: none;
-}
-.media-card { --tilt-glare: 12%; transition: scale .2s ease-out; }
-.media-card.is-pressed { scale: .985; transition: none; }
-:is(.route-list a, .resource-cards a).is-pressed { scale: .97; transition: none; }
 
 .controls, .play, #demo-view {
   background: linear-gradient(162deg, rgb(255 250 240 / 14%), transparent 58%), var(--glass-dark);
@@ -585,7 +596,9 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
     #try-sintez { display: flex; text-align: center; }
     .sintez-copy p { margin-top: 2.4cqw; max-width: none; font-size: 4cqw; }
     .sintez-copy .ref-code { font-size: 3.6cqw; }
-    #try-sintez .resource-cards img { width: 42cqw; height: 42cqw; }
+    #try-sintez .resource-cards img { width: 42cqw; height: 42cqw; padding: 2cqw; }
+    #try-sintez .resource-cards a { gap: 1.3cqw; padding: 1.6cqw 1.6cqw 2.4cqw; }
+    #try-sintez .resource-cards strong { font-size: 3.6cqw; }
   }
 }
 

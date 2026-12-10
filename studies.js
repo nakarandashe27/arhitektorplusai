@@ -96,16 +96,15 @@ function sampleCaseStudy(kind, time, hand, buffer, rows, columns, mobileAspect) 
         const a = module*Math.PI/15, b=a+Math.PI/15-.014;
         const shift=(.5+control)* (module===7 ? 27 : 6);
         const point = (angle, radius) => arch
-          ? [800+Math.cos(angle)*(620+radius*2.7),815-Math.sin(angle)*(515+radius*2.1)-shift+r%2*4]
+          ? [262+Math.cos(angle)*radius,790-Math.sin(angle)*radius-shift+r%2*10]
           : iso(Math.cos(angle)*radius,r%2*39,Math.sin(angle)*radius+shift);
         return [point(a,119),point(a,157),point(b,157),point(b,119),point(a,119)];
       }
       case 'echo': {
-        const side = r%2 ? 1 : -1, index = Math.floor(r/2);
-        return curve(36,u => {
-          const a = (u-.5)*2.5;
-          return [800+side*(860-(220-index*10)*Math.cos(a)), 480+(335+index*6)*Math.sin(a+control*.16)];
-        });
+        const layer = r / (rows-1);
+        return curve(36,u => [u*1780-90,836+76*(layer-.5)
+          + 35*Math.sin(6*u+2*layer-time*.52)+17*Math.sin(12*u+control*2)]);
+
       }
       case 'syllabus': {
         const step=Math.floor(r/4), trail=r%4;

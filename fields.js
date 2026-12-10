@@ -6,145 +6,167 @@ function createParametricField() {
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const tau = 2 * Math.PI;
+  // Center height, rise across the page, fold amplitude, depth and phase.
+  const baseline = [791, -65, 66, 122, .5];
   const layouts = {
-    a: 'fold', speaker: 'bank', question: 'fan', task: 'bank', route: 'strata',
-    visual: 'veil', sintez: 'veil', 'try-sintez': 'lens', comfyui: 'veil',
-    tool: 'strata', 'site-analysis': 'strata', 'brusnika-site': 'survey',
-    'brusnika-model': 'vault', 'brusnika-lanterns': 'lantern', finish: 'fold'
+    a: [818, -48, 94, 171, -.5], finish: [809, -80, 68, 153, .2],
+    speaker: [725, -150, 100, 160, 0], task: [787, -32, 90, 150, 1],
+    question: [793, -250, 85, 142, -.7], route: [845, -32, 61, 110, 0],
+    visual: [808, -171, 82, 132, .2], tool: [780, -120, 63, 135, 1.7],
+    'try-sintez': [842, -60, 53, 102, -.8],
+    'brusnika-site': [826, -104, 62, 92, 1.5], 'brusnika-lanterns': [836, -77, 64, 106, 0]
   };
-  const lime = '#c6ff4a', teal = '#78b5bb', pale = '#e0ead9';
+  const modelBand = [884, -52, 43, 82, 1.4];
+  const practiceBand = [757, 140, 50, 93, -1.8];
+  const resourceBand = [859, -40, 54, 100, -.8];
+  const paperSlides = new Set(['visual', 'tool', 'software']);
+  const glyphs = ['·', '/', '\\', '=', '+'];
+  const atlas = document.createElement('canvas');
+  const tile = 26;
+  atlas.width = glyphs.length * tile;
+  atlas.height = 6 * tile;
+  const ink = atlas.getContext('2d');
+  ink.font = '650 19px Consolas, monospace';
+  ink.textAlign = 'center';
+  ink.textBaseline = 'middle';
+  ['#79b3b0','#bcf071','#ecf6c6','#41675d','#536d29','#344938'].forEach((color, band) => {
+    ink.fillStyle = color;
+    glyphs.forEach((g, i) => ink.fillText(g,(i+.5)*tile,(band+.5)*tile));
+  });
+  const wake = new Float32Array(columns);
+  const impulses = [];
   const choices = new WeakMap();
   let active, frame = 0, suspended = false, lastPaint = 0;
-  let px = -2000, py = -2000, pressure = 0, targetPressure = 0, choice = 0;
+  let choice = 0;
   const mobile = matchMedia('(max-width: 650px) and (orientation: portrait)');
   const stage = document.querySelector('.stage');
   const dialog = document.querySelector('#demo-view');
   let mobileAspect = 0, hand = 0, previousHand = 0, targetHand = 0;
   let quiet = false, heldAt = 0, heldDuration = 0;
-  let targetX = px, targetY = py;
+  let lastInput = -Infinity, lastX = 0, lastY = 0;
   const grid = new Float32Array(rows * columns * 2);
   const oldGrid = new Float32Array(grid.length);
-
-  function sample(slide, time, variant, buffer, input) {
-    if (slide.dataset.study) {
-      sampleCaseStudy(slide.dataset.study, time, input, buffer, rows, columns, mobileAspect);
-      return;
-    }
-    const layout = layouts[slide.id] || 'bank';
-    for (let r = 0; r < rows; r++) {
-      const v = r / (rows - 1), w = v - .5;
-      for (let c = 0; c < columns; c++) {
-        const u = c / (columns - 1), a = tau * u;
-        const sway = .12 * Math.sin(time + u * 3) + variant * .13;
-        const phase = a + sway;
-        let x, y;
-        switch (layout) {
-          case 'fold': {
-            const twist = 2 * a + .6 + .24 * Math.sin(time);
-            x = 800 + (860 + w * 310 * Math.cos(twist)) * Math.cos(a) + 95 * Math.sin(a);
-            y = 450 + (386 + w * 258 * Math.sin(twist)) * Math.sin(a) - 83 * Math.cos(a);
-            break;
-          }
-          case 'lens':
-          case 'lantern': {
-            const lens = layout === 'lens';
-            const radius = 1 + .21 * Math.cos(3 * a + sway) + w * .57;
-            x = (lens ? 1170 : 315) + (lens ? 485 : 360) * radius * Math.cos(a) + 83 * w * Math.sin(a);
-            y = (lens ? 580 : 831) + (lens ? 340 : 178) * radius * Math.sin(a) - 102 * Math.cos(a + sway);
-            break;
-          }
-          case 'strata':
-          case 'survey': {
-            const left = layout === 'survey';
-            const rho = .38 + .93 * v + .047 * Math.sin(3 * a + 8 * v + sway);
-            const coast = 1 + .23 * Math.cos(2 * a + sway) + .17 * Math.sin(3 * a + v + sway);
-            x = (left ? 290 : 690) + 655 * rho * coast * Math.cos(a);
-            y = (left ? 832 : 786) + 180 * rho * coast * Math.sin(a) - x * .057 + 35 * Math.cos(a);
-            break;
-          }
-          case 'vault': {
-            const arch = Math.PI * u;
-            x = -115 + 820 * u + 1080 * v;
-            y = 905 - (200 + 94 * Math.cos(4 * v + sway)) * Math.sin(arch) - 198 * v + 45 * Math.cos(2 * arch + sway);
-            break;
-          }
-          case 'fan': {
-            x = -75 + 1805 * u + 87 * w * Math.sin(phase);
-            y = 726 - 520 * u + 162 * Math.sin(phase + .3) + w * (256 + 170 * Math.cos(phase * 1.5 + sway));
-            break;
-          }
-          default: {
-            const veil = layout === 'veil';
-            x = -105 + 1810 * u + w * 69 * Math.cos(phase);
-            y = (veil ? 747 : 775) - (veil ? 277 : 125) * u + 96 * Math.sin(phase + 2.2 * v) + w * (215 + 105 * Math.cos(phase + sway));
-          }
-        }
-        const index = (r * columns + c) * 2;
-        buffer[index] = x;
-        buffer[index + 1] = y;
+  // Cache a soft knockout around actual lines of copy, including wrapped mobile text.
+  const textMask = document.createElement('canvas');
+  textMask.width = width / 2;
+  textMask.height = height / 2;
+  const mask = textMask.getContext('2d');
+  function measureCopy() {
+    if (!active || active.hidden) return;
+    const box = active.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const sx = textMask.width/box.width, sy = textMask.height/box.height;
+    mask.clearRect(0,0,textMask.width,textMask.height);
+    mask.filter = 'blur(4px)';
+    for (const element of active.querySelectorAll('h1,h2,.case-question,.case-tool,.lead,.question-prompt,.competition-layout p,.intensive-info,.sintez-copy p,.last-note,.cover-question')) {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      for (const line of range.getClientRects()) {
+        mask.fillRect((line.left-box.left)*sx-5,(line.top-box.top)*sy-4,line.width*sx+10,line.height*sy+8);
       }
+    }
+  }
+
+  // A tap launches two travelling crests. New samples of a drag leave a short wake.
+  function sampleWake(now) {
+    wake.fill(0);
+    while (impulses.length && now - impulses[0].at > 2200) impulses.shift();
+    for (const impulse of impulses) {
+      const age = Math.max(0, now - impulse.at) / 1000;
+      const strength = impulse.strength * Math.exp(-1.85 * age);
+      for (let c = 0; c < columns; c++) {
+        const distance = Math.abs(c / (columns-1) * 1760 - 80 - impulse.x);
+        const offset = (distance - age * 525) / 68;
+        if (Math.abs(offset) < 3)
+          wake[c] += strength * Math.cos(offset * 2.45) * Math.exp(-offset * offset * .62);
+      }
+    }
+  }
+
+  function sample(slide, time, variant, buffer) {
+    const name = slide.dataset.study;
+    let profile = baseline;
+    if (name) profile = modelBand;
+    if (['sequence','villa','city','masonry'].includes(name)) profile = practiceBand;
+    if (slide.matches('.resources, .intensive')) profile = resourceBand;
+    const [base, rise, amplitude, depth, offset] = layouts[slide.id] || profile;
+    for (let r = 0; r < rows; r++) {
+      const v = r/(rows-1), w = v-.5;
+      for (let c = 0; c < columns; c++) {
+        const u = c/(columns-1);
+        const phase = 5.55*u + 3.65*v - time + offset + variant*.14;
+        const x = -80 + 1760*u + 32*Math.sin(phase+.8);
+        const crest = Math.sin(phase) * (amplitude + 16*Math.sin(u*4.3));
+        const y = base + rise*u + depth*w + crest + 12*Math.sin(phase*1.65 + u*2);
+        const i = 2*(r*columns+c);
+        buffer[i] = x;
+        buffer[i+1] = y - wake[c]*(.55+.45*Math.sin(Math.PI*v));
+      }
+    }
+  }
+
+  function drawStudy(context, slide, time, input, opacity) {
+    if (!slide.dataset.study || opacity <= 0) return;
+    sampleCaseStudy(slide.dataset.study, time, input, oldGrid, rows, columns, mobileAspect);
+    const paper = paperSlides.has(slide.id);
+    for (let r=0; r<rows; r++) {
+      const seam = r===3 || r===rows-5;
+      context.strokeStyle = paper ? '#32503c' : r<8 ? '#c6ff4a' : r<20 ? '#78b5bb' : '#e0ead9';
+      context.globalAlpha = opacity * (seam ? .87 : .54);
+      context.lineWidth = seam ? 2 : 1.35;
+      context.beginPath();
+      for (let c=0; c<columns; c++) {
+        const i = 2*(r*columns+c);
+        if (!c) context.moveTo(oldGrid[i],oldGrid[i+1]);
+        else context.lineTo(oldGrid[i],oldGrid[i+1]);
+      }
+      context.stroke();
     }
   }
 
   function draw(context, slide, now, outgoing, blend = 1) {
-    const time = reduce.matches ? 0 : ((quiet ? heldAt : now) - heldDuration) * .00028;
-    sample(slide, time, choice, grid, hand);
-    if (outgoing) sample(outgoing, time, choices.get(outgoing) || 0, oldGrid, previousHand);
-    const lift = outgoing ? Math.sin(Math.PI * blend) : 0;
-    for (let i = 0; i < grid.length; i += 2) {
-      let x = grid[i], y = grid[i + 1];
-      if (outgoing) {
-        const twist = i / 2 % columns / (columns - 1) * tau;
-        x = oldGrid[i] + (x - oldGrid[i]) * blend + lift * 58 * Math.sin(twist);
-        y = oldGrid[i + 1] + (y - oldGrid[i + 1]) * blend - lift * 68 * Math.cos(2 * twist);
+    const time = reduce.matches ? 0 : ((quiet ? heldAt : now)-heldDuration)*.00048;
+    sampleWake(reduce.matches ? Infinity : now);
+    sample(slide,time,choice,grid);
+    if (outgoing) {
+      sample(outgoing,time,choices.get(outgoing)||0,oldGrid);
+      const lift = 38*Math.sin(Math.PI*blend);
+      for (let i=0; i<grid.length; i+=2) {
+        grid[i] = oldGrid[i] + (grid[i]-oldGrid[i])*blend;
+        grid[i+1] = oldGrid[i+1] + (grid[i+1]-oldGrid[i+1])*blend - lift*Math.sin(i/2%columns/columns*6.28);
       }
-      if (!slide.dataset.study && pressure > .005) {
-        const dx = x - px, dy = y - py;
-        const weight = Math.max(0, 1 - (dx * dx + dy * dy) / 115600);
-        x += pressure * weight * weight * (dx * .40 - dy * .12);
-        y += pressure * weight * weight * (dy * .40 + 25);
-      }
-      grid[i] = x;
-      grid[i + 1] = y;
     }
-    const hero = slide.id === 'a';
+    context.clearRect(0,0,width,height);
+    const paper = paperSlides.has(slide.id);
     const study = !!slide.dataset.study;
-    context.clearRect(0, 0, width, height);
-    context.font = '12px Consolas, monospace';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    for (let r = 0; r < rows; r++) {
-      const first = r * columns * 2;
-      const seam = r === 3 || r === rows - 5;
-      const color = r < 8 ? lime : r < 20 ? teal : pale;
-      context.strokeStyle = context.fillStyle = color;
-      context.globalAlpha = seam ? (hero ? .83 : .50) : (hero ? .38 : .21);
-      context.lineWidth = seam ? 1.8 : .9;
-      if (study) {
-        context.globalAlpha = seam ? .9 : .57;
-        context.lineWidth = seam ? 2 : 1.35;
-      }
-      context.beginPath();
-      context.moveTo(grid[first], grid[first + 1]);
-      for (let c = 1; c < columns; c++) {
-        const k = first + c * 2;
-        context.lineTo(grid[k], grid[k + 1]);
-      }
-      context.stroke();
-      if (r % 3 !== 0) continue;
-      context.globalAlpha = hero ? .70 : .44;
-      for (let c = 1 + r % 4; c < columns - 1; c += study ? 18 : 4) {
-        const k = first + c * 2;
-        const dy = grid[k + 3] - grid[k + 1];
-        context.fillText(c % 5 === 0 ? '+' : Math.abs(dy) < 3 ? '·' : dy > 0 ? '\\' : '/', grid[k], grid[k + 1] - 4);
+    const glyphW = mobileAspect ? 31 : slide.id==='a' ? 23 : 21;
+    const glyphH = mobileAspect ? glyphW*mobileAspect*height/width : glyphW;
+    for (let r=0; r<rows; r++) {
+      const v = r/(rows-1);
+      const band = (paper ? 3 : 0) + (r<12 ? 0 : r<23 ? 1 : 2);
+      const opacity = (.36+.46*Math.sin(Math.PI*v)) * (study ? .43 : paper ? .77 : .91);
+      context.globalAlpha = opacity;
+      for (let c=1; c<columns-1; c++) {
+        if (mobileAspect && (c+r)%2) continue;
+        const i = 2*(r*columns+c);
+        const slope = grid[i+3]-grid[i-1];
+        const stamp = (r*3+c)%17===0 ? 4 : Math.abs(slope)<3 ? 3 : slope>0 ? 2 : 1;
+        const glyph = (r+c)%6===0 ? 0 : stamp;
+        context.drawImage(atlas,glyph*tile,band*tile,tile,tile,
+          grid[i]-glyphW/2,grid[i+1]-glyphH/2,glyphW,glyphH);
       }
     }
+    if (outgoing) drawStudy(context,outgoing,time,previousHand,1-blend);
+    drawStudy(context,slide,time,hand,blend);
     context.globalAlpha = 1;
+    context.globalCompositeOperation = 'destination-out';
+    context.drawImage(textMask,0,0,width,height);
+    context.globalCompositeOperation = 'source-over';
   }
 
   function resize() {
     if (!active || !ctx || suspended || !canvas.isConnected) return;
+    measureCopy();
     const rect = canvas.getBoundingClientRect();
     mobileAspect = mobile.matches && !document.fullscreenElement ? rect.width / rect.height : 0;
     const scale = Math.min(devicePixelRatio, 1.5);
@@ -159,9 +181,6 @@ function createParametricField() {
       const follow = 1 - Math.exp(-Math.min(100, now - lastPaint) / 130);
       lastPaint = now;
       hand += (targetHand - hand) * follow;
-      px += (targetX - px) * follow;
-      py += (targetY - py) * follow;
-      pressure += (targetPressure - pressure) * follow;
       choice += ((choices.get(active) || 0) - choice) * follow;
       draw(ctx, active, now);
     }
@@ -182,7 +201,9 @@ function createParametricField() {
     const rect = slide.getBoundingClientRect();
     mobileAspect = mobile.matches && !document.fullscreenElement ? rect.width / rect.height : 0;
     suspended = !!wait;
-    pressure = targetPressure = 0;
+    measureCopy();
+    impulses.length = 0;
+    lastInput = -Infinity;
     choice = choices.get(slide) || 0;
     if (slide.matches('.speaker-profile, .task-slide')) canvas.remove();
     else slide.prepend(canvas);
@@ -191,7 +212,7 @@ function createParametricField() {
   }
 
   function syncQuiet() {
-    const playing = active?.dataset.study && [...active.querySelectorAll('video')].some(v => !v.paused && !v.ended && !v.error);
+    const playing = active && [...active.querySelectorAll('video')].some(v => !v.paused && !v.ended && !v.error);
     const hold = Boolean(playing || dialog.open);
     if (quiet === hold) return;
     const now = performance.now();
@@ -199,7 +220,7 @@ function createParametricField() {
     else heldDuration += now - heldAt;
     quiet = hold;
     canvas.classList.toggle('is-quiet', hold);
-    if (hold) cancelAnimationFrame(frame);
+    if (hold) { impulses.length = 0; cancelAnimationFrame(frame); }
     else resume();
   }
   for (const event of ['play', 'pause', 'ended', 'emptied', 'error'])
@@ -208,28 +229,34 @@ function createParametricField() {
 
   function touch(event) {
     if (!active || reduce.matches || suspended || quiet) return;
-    if (active.dataset.study && event.target.closest('.recording, .resource-cards, dialog')) {
-      targetPressure = targetHand = 0;
+    if (!canvas.isConnected || event.target.closest('.recording, .resource-cards, dialog')) {
+      targetHand = 0;
       return;
     }
     const box = active.getBoundingClientRect();
-    targetX = (event.clientX - box.left) * width / box.width;
-    targetY = (event.clientY - box.top) * height / box.height;
+    const x = (event.clientX-box.left)*width/box.width;
+    const y = (event.clientY-box.top)*height/box.height;
     const handWidth = active.classList.contains('case-slide') && !mobileAspect ? 650 : width;
-    targetHand = Math.max(-.5, Math.min(.5, targetX / handWidth - .5));
-    if (pressure < .01) { px = targetX; py = targetY; }
-    targetPressure = 1;
+    targetHand = Math.max(-.5, Math.min(.5, x/handWidth-.5));
+    const now = performance.now(), tap = event.type==='pointerdown';
+    const travel = Math.hypot(x-lastX,y-lastY);
+    if (!tap && (now-lastInput<85 || (now-lastInput<350 && travel<14))) return;
+    if (impulses.length >= 12) impulses.shift();
+    impulses.push({x, at:now, strength:tap ? 105 : Math.min(42,19+travel*.12)});
+    lastInput = now; lastX = x; lastY = y;
   }
   stage.addEventListener('pointermove', touch);
   stage.addEventListener('pointerdown', touch);
   for (const event of ['pointerleave', 'pointerup', 'pointercancel'])
-    stage.addEventListener(event, () => { targetPressure = targetHand = 0; });
+    stage.addEventListener(event, () => { targetHand = 0; });
   stage.addEventListener('click', event => {
     const option = event.target.closest('.answer-list button, .view-choices button');
     if (!option || !active) return;
+    requestAnimationFrame(measureCopy);
     choices.set(active, 1 + [...option.parentElement.children].indexOf(option));
     if (reduce.matches) { choice = choices.get(active); resize(); }
   });
+  document.fonts.ready.then(resize);
   new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', resume);
   reduce.addEventListener('change', resume);
