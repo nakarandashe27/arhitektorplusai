@@ -18,6 +18,10 @@ for (const slide of slides.slice(1)) {
 const field = createParametricField();
 const slideWave = createSlideTransition(stage, field);
 
+stage.addEventListener('play', event => {
+  if (event.target.closest('.is-incoming[data-study]')) slideWave.finish();
+}, true);
+
 stage.querySelectorAll(waveContainers).forEach(slide => {
   const canvas = document.createElement('canvas');
   canvas.className = 'sea';

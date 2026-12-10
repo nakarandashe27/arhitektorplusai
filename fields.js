@@ -11,20 +11,27 @@ function createParametricField() {
     a: 'fold', speaker: 'bank', question: 'fan', task: 'bank', route: 'strata',
     visual: 'veil', sintez: 'veil', 'try-sintez': 'lens', comfyui: 'veil',
     tool: 'strata', 'site-analysis': 'strata', 'brusnika-site': 'survey',
-    'brusnika-model': 'vault', 'brusnika-lanterns': 'lantern', software: 'vault',
-    towers: 'vault', case: 'bank', vzryv: 'fan', revit: 'vault', manege: 'survey',
-    practice: 'fan', villa: 'bank', 'agr-reels': 'veil', game: 'vault',
-    'play-game': 'lens', finish: 'fold', questions: 'fan', contacts: 'bank', replay: 'lens'
+    'brusnika-model': 'vault', 'brusnika-lanterns': 'lantern', finish: 'fold'
   };
   const lime = '#c6ff4a', teal = '#78b5bb', pale = '#e0ead9';
   const choices = new WeakMap();
   let active, frame = 0, suspended = false, lastPaint = 0;
   let px = -2000, py = -2000, pressure = 0, targetPressure = 0, choice = 0;
+  const mobile = matchMedia('(max-width: 650px) and (orientation: portrait)');
+  const stage = document.querySelector('.stage');
+  const dialog = document.querySelector('#demo-view');
+  let mobileAspect = 0, hand = 0, previousHand = 0, targetHand = 0;
+  let quiet = false, heldAt = 0, heldDuration = 0;
   let targetX = px, targetY = py;
   const grid = new Float32Array(rows * columns * 2);
   const oldGrid = new Float32Array(grid.length);
 
-  function sample(layout, time, variant, buffer) {
+  function sample(slide, time, variant, buffer, input) {
+    if (slide.dataset.study) {
+      sampleCaseStudy(slide.dataset.study, time, input, buffer, rows, columns, mobileAspect);
+      return;
+    }
+    const layout = layouts[slide.id] || 'bank';
     for (let r = 0; r < rows; r++) {
       const v = r / (rows - 1), w = v - .5;
       for (let c = 0; c < columns; c++) {
@@ -81,9 +88,9 @@ function createParametricField() {
   }
 
   function draw(context, slide, now, outgoing, blend = 1) {
-    const time = reduce.matches ? 0 : now * .00028;
-    sample(layouts[slide.id] || 'bank', time, choice, grid);
-    if (outgoing) sample(layouts[outgoing.id] || 'bank', time, choices.get(outgoing) || 0, oldGrid);
+    const time = reduce.matches ? 0 : ((quiet ? heldAt : now) - heldDuration) * .00028;
+    sample(slide, time, choice, grid, hand);
+    if (outgoing) sample(outgoing, time, choices.get(outgoing) || 0, oldGrid, previousHand);
     const lift = outgoing ? Math.sin(Math.PI * blend) : 0;
     for (let i = 0; i < grid.length; i += 2) {
       let x = grid[i], y = grid[i + 1];
@@ -92,7 +99,7 @@ function createParametricField() {
         x = oldGrid[i] + (x - oldGrid[i]) * blend + lift * 58 * Math.sin(twist);
         y = oldGrid[i + 1] + (y - oldGrid[i + 1]) * blend - lift * 68 * Math.cos(2 * twist);
       }
-      if (pressure > .005) {
+      if (!slide.dataset.study && pressure > .005) {
         const dx = x - px, dy = y - py;
         const weight = Math.max(0, 1 - (dx * dx + dy * dy) / 115600);
         x += pressure * weight * weight * (dx * .40 - dy * .12);
@@ -102,6 +109,7 @@ function createParametricField() {
       grid[i + 1] = y;
     }
     const hero = slide.id === 'a';
+    const study = !!slide.dataset.study;
     context.clearRect(0, 0, width, height);
     context.font = '12px Consolas, monospace';
     context.textAlign = 'center';
@@ -113,6 +121,10 @@ function createParametricField() {
       context.strokeStyle = context.fillStyle = color;
       context.globalAlpha = seam ? (hero ? .83 : .50) : (hero ? .38 : .21);
       context.lineWidth = seam ? 1.8 : .9;
+      if (study) {
+        context.globalAlpha = seam ? .9 : .57;
+        context.lineWidth = seam ? 2 : 1.35;
+      }
       context.beginPath();
       context.moveTo(grid[first], grid[first + 1]);
       for (let c = 1; c < columns; c++) {
@@ -122,7 +134,7 @@ function createParametricField() {
       context.stroke();
       if (r % 3 !== 0) continue;
       context.globalAlpha = hero ? .70 : .44;
-      for (let c = 1 + r % 4; c < columns - 1; c += 4) {
+      for (let c = 1 + r % 4; c < columns - 1; c += study ? 18 : 4) {
         const k = first + c * 2;
         const dy = grid[k + 3] - grid[k + 1];
         context.fillText(c % 5 === 0 ? '+' : Math.abs(dy) < 3 ? '·' : dy > 0 ? '\\' : '/', grid[k], grid[k + 1] - 4);
@@ -134,6 +146,7 @@ function createParametricField() {
   function resize() {
     if (!active || !ctx || suspended || !canvas.isConnected) return;
     const rect = canvas.getBoundingClientRect();
+    mobileAspect = mobile.matches && !document.fullscreenElement ? rect.width / rect.height : 0;
     const scale = Math.min(devicePixelRatio, 1.5);
     canvas.width = Math.max(1, Math.round(rect.width * scale));
     canvas.height = Math.max(1, Math.round(rect.height * scale));
@@ -145,6 +158,7 @@ function createParametricField() {
     if (now - lastPaint >= 32) {
       const follow = 1 - Math.exp(-Math.min(100, now - lastPaint) / 130);
       lastPaint = now;
+      hand += (targetHand - hand) * follow;
       px += (targetX - px) * follow;
       py += (targetY - py) * follow;
       pressure += (targetPressure - pressure) * follow;
@@ -158,32 +172,58 @@ function createParametricField() {
     cancelAnimationFrame(frame);
     if (!active || suspended || !ctx || !canvas.isConnected || document.hidden) return;
     resize();
-    if (!reduce.matches) frame = requestAnimationFrame(tick);
+    if (!reduce.matches && !quiet) frame = requestAnimationFrame(tick);
   }
   function show(slide, wait) {
     cancelAnimationFrame(frame);
+    previousHand = hand;
+    hand = targetHand = 0;
     active = slide;
+    const rect = slide.getBoundingClientRect();
+    mobileAspect = mobile.matches && !document.fullscreenElement ? rect.width / rect.height : 0;
     suspended = !!wait;
     pressure = targetPressure = 0;
     choice = choices.get(slide) || 0;
     if (slide.matches('.speaker-profile, .task-slide')) canvas.remove();
     else slide.prepend(canvas);
+    syncQuiet();
     resume();
   }
 
-  const stage = document.querySelector('.stage');
+  function syncQuiet() {
+    const playing = active?.dataset.study && [...active.querySelectorAll('video')].some(v => !v.paused && !v.ended && !v.error);
+    const hold = Boolean(playing || dialog.open);
+    if (quiet === hold) return;
+    const now = performance.now();
+    if (hold) heldAt = now;
+    else heldDuration += now - heldAt;
+    quiet = hold;
+    canvas.classList.toggle('is-quiet', hold);
+    if (hold) cancelAnimationFrame(frame);
+    else resume();
+  }
+  for (const event of ['play', 'pause', 'ended', 'emptied', 'error'])
+    stage.addEventListener(event, syncQuiet, true);
+  new MutationObserver(syncQuiet).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+
   function touch(event) {
-    if (!active || reduce.matches || suspended) return;
+    if (!active || reduce.matches || suspended || quiet) return;
+    if (active.dataset.study && event.target.closest('.recording, .resource-cards, dialog')) {
+      targetPressure = targetHand = 0;
+      return;
+    }
     const box = active.getBoundingClientRect();
     targetX = (event.clientX - box.left) * width / box.width;
     targetY = (event.clientY - box.top) * height / box.height;
+    const handWidth = active.classList.contains('case-slide') && !mobileAspect ? 650 : width;
+    targetHand = Math.max(-.5, Math.min(.5, targetX / handWidth - .5));
     if (pressure < .01) { px = targetX; py = targetY; }
     targetPressure = 1;
   }
   stage.addEventListener('pointermove', touch);
   stage.addEventListener('pointerdown', touch);
   for (const event of ['pointerleave', 'pointerup', 'pointercancel'])
-    stage.addEventListener(event, () => { targetPressure = 0; });
+    stage.addEventListener(event, () => { targetPressure = targetHand = 0; });
   stage.addEventListener('click', event => {
     const option = event.target.closest('.answer-list button, .view-choices button');
     if (!option || !active) return;

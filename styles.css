@@ -595,3 +595,9 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 
 .parametric-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .is-incoming .parametric-field { visibility: hidden; }
+
+.parametric-field.is-quiet { opacity: .23; }
+.parametric-field { transition: opacity .24s ease; }
+@media (max-width: 650px) and (orientation: portrait) {
+  .preview:not(:fullscreen) :is(.case-slide, .chapter-slide)[data-study] { padding-bottom: 41cqw; }
+}

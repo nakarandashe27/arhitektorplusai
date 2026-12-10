@@ -54,6 +54,7 @@ document.querySelectorAll('.recording, .competition-views figure, .chapter-media
 document.querySelectorAll('.route-list a, .resource-cards a, .media-card').forEach(card => {
   const slide = card.closest('.slide');
   const video = card.querySelector('video');
+  if (video && slide.dataset.study) return;
   const tilt = card.classList.contains('media-card') ? 0.6 : 1;
   let bounds;
   let targetX = 0;
