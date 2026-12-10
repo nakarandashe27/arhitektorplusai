@@ -7,7 +7,7 @@ const next = document.querySelector('#next');
 const fullscreenButton = document.querySelector('#fullscreen');
 const slideStatus = document.querySelector('#slide-status');
 const headings = slides.map(slide => slide.querySelector('h1,h2'));
-const waveContainers = '.speaker-profile, .interlude, #questions, #replay';
+const waveContainers = '.speaker-profile, .task-slide';
 const headerTemplate = document.querySelector('#slide-header');
 for (const slide of slides.slice(1)) {
   const header = headerTemplate.content.firstElementChild.cloneNode(true);
@@ -15,7 +15,8 @@ for (const slide of slides.slice(1)) {
   if (sectionName) header.prepend(sectionName);
   slide.prepend(header);
 }
-const slideWave = createSlideTransition(stage);
+const field = createParametricField();
+const slideWave = createSlideTransition(stage, field);
 
 stage.querySelectorAll(waveContainers).forEach(slide => {
   const canvas = document.createElement('canvas');
@@ -55,6 +56,7 @@ function showSlide(index) {
   slideStatus.textContent = `Слайд ${jump.options[index].text}`;
   if (restoreFocus) headings[index].focus({ preventScroll: true });
   if (matchMedia('(max-width: 650px) and (orientation: portrait)').matches) window.scrollTo(0, 0);
+  field.show(incoming, animate);
   if (animate) slideWave.play(previous, incoming, fromRight, releasePrevious);
   waves.forEach(wave => wave.sync());
 }

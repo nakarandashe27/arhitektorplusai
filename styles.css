@@ -87,7 +87,6 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .sea { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .interlude .sea { opacity: .48; mask-image: linear-gradient(90deg, transparent 20%, #0008 53%, #000); }
-.cover .sea { opacity: .48; mask-image: linear-gradient(transparent 40%, #000 81%); }
 .speaker-profile .sea { opacity: .64; mask-image: linear-gradient(90deg, #000, #000 25%, transparent 61%); }
 .resources .sea { opacity: .64; mask-image: linear-gradient(90deg, #000, #0002 38%, #0002 62%, #000); }
 
@@ -128,41 +127,21 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .cover {
   display: grid;
   align-content: center;
-  padding: 6.8cqw var(--pad) 8.5cqw;
+  padding: 5cqw var(--pad);
   background: radial-gradient(ellipse at 75% 59%, #2c3430, transparent 57%), var(--paper);
 }
-.cover .slide-marks { --brand-height: 2.5cqw; gap: 1cqw; }
-.cover-art {
-  position: absolute;
-  z-index: -1;
-  inline-size: 58cqw;
-  block-size: auto;
-  inset-inline-end: -4cqw;
-  inset-block-end: -4cqw;
-  pointer-events: none;
-}
-.cover-heading { width: 57cqw; max-width: 100%; }
+.cover .slide-marks { --brand-height: 2.15cqw; margin-inline-start: 1.4cqw; gap: .85cqw; }
+.cover-heading { width: 68cqw; max-width: 100%; margin: auto; text-align: center; }
 .cover-title { display: block; width: 100%; height: auto; }
 .cover-name { display: block; font-size: 5.7cqw; line-height: 1.10; }
 .cover-question {
-  margin-top: 1.25cqw;
-  max-width: 33cqw;
+  margin: 1.55cqw auto 0;
+  max-width: 49cqw;
   font-size: 2.25cqw;
   font-weight: 550;
   line-height: 1.18;
   text-wrap: balance;
 }
-.cover-event {
-  position: absolute;
-  inset-inline-start: var(--pad);
-  inset-block-end: 4.35cqw;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .65cqw;
-  font-size: 1.45cqw;
-}
-.cover-event p { width: 100%; font-size: 1.85cqw; font-weight: 680; }
 .glass-pill {
   display: inline-flex;
   align-items: center;
@@ -175,7 +154,7 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
   backdrop-filter: blur(12px) saturate(135%);
 }
 .masthead .glass-pill { font-size: 1.3cqw; }
-.cover-time { color: var(--lime); }
+
 
 .speaker-profile .portrait { position: absolute; inset: 6.15cqw auto 0 0; width: 49%; overflow: hidden; }
 .speaker-profile .portrait img {
@@ -264,7 +243,7 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 }
 .task-slide .sea { opacity: 1; mask-image: linear-gradient(transparent 46%, #0008 70%, #000 87%); }
 .task-slide h2 { font-size: 6.05cqw; line-height: 1.07; }
-.task-slide h2 span { display: block; color: var(--accent-orange); }
+.task-slide h2 span { display: block; color: var(--type-light); }
 .task-prompts {
   display: flex;
   justify-content: center;
@@ -510,14 +489,10 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
     .cover .masthead { top: 5.5cqw; }
     .cover .slide-marks { --brand-height: 5.4cqw; gap: 2.3cqw; }
     .masthead .glass-pill { font-size: 3.6cqw; }
-    .cover { align-content: start; padding: 21cqw var(--pad) 30cqw; }
+    .cover { align-content: center; padding: 16cqw var(--pad); }
     .cover-heading { width: 100%; }
     .cover-name { font-size: 9.5cqw; }
     .cover-question { max-width: 76cqw; margin-top: 3.4cqw; font-size: 4.5cqw; }
-    .cover-art { inline-size: 122cqw; inset-inline-end: -14cqw; inset-block-end: 10cqw; }
-    .cover-event { inset-block-end: 7cqw; font-size: 3.85cqw; gap: 1.5cqw; }
-    .cover-event p { font-size: 5cqw; }
-    .cover .cover-wave { height: 125cqw; }
 
     .speaker-profile { padding: 11cqw var(--pad) 5cqw; }
     .speaker-profile .intro { position: relative; inset: auto; }
@@ -617,3 +592,6 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .stage > .slide.is-outgoing { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .stage > .slide.is-incoming { z-index: 2; }
 .slide-wave { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+
+.parametric-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.is-incoming .parametric-field { visibility: hidden; }

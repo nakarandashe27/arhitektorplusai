@@ -188,7 +188,7 @@ function createWave(canvas) {
   return { sync };
 }
 
-function createSlideTransition(stage) {
+function createSlideTransition(stage, field) {
   const canvas = document.createElement('canvas');
   canvas.className = 'slide-wave';
   canvas.hidden = true;
@@ -196,35 +196,16 @@ function createSlideTransition(stage) {
   stage.append(canvas);
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const width = 1440;
-  const height = 810;
-  const duration = 720;
-  const tile = 30;
-  const symbols = ['/', '\\', '=', '+'];
-  const glyphs = document.createElement('canvas');
-  glyphs.width = symbols.length * tile;
-  glyphs.height = 2 * tile;
-  const ink = glyphs.getContext('2d');
-  if (ink) {
-    ink.font = '650 22px Consolas, monospace';
-    ink.textAlign = 'center';
-    ink.textBaseline = 'middle';
-    ['#6ea9ef', '#ffdead'].forEach((color, band) => {
-      ink.fillStyle = color;
-      symbols.forEach((symbol, i) => ink.fillText(symbol, (i + .5) * tile, (band + .5) * tile));
-    });
-  }
-  let clear = null;
-  let frame = 0;
-  let deadline = 0;
+  const duration = 940;
+  let cleanup, frame, deadline;
 
   function finish() {
-    if (!clear) return;
+    if (!cleanup) return;
     cancelAnimationFrame(frame);
     clearTimeout(deadline);
     canvas.hidden = true;
-    clear();
-    clear = null;
+    cleanup();
+    cleanup = null;
   }
 
   function play(outgoing, incoming, fromRight, onFinish) {
@@ -232,79 +213,54 @@ function createSlideTransition(stage) {
     outgoing.inert = true;
     incoming.classList.add('is-incoming');
     canvas.hidden = false;
-    const bounds = canvas.getBoundingClientRect();
-    const scale = Math.min(devicePixelRatio || 1, 1.5);
-    canvas.width = Math.max(1, Math.round(bounds.width * scale));
-    canvas.height = Math.max(1, Math.round(bounds.height * scale));
-    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    const rect = stage.getBoundingClientRect();
+    const scale = Math.min(devicePixelRatio, 1.5);
+    canvas.width = Math.max(1, Math.round(rect.width * scale));
+    canvas.height = Math.max(1, Math.round(rect.height * scale));
+    ctx.setTransform(canvas.width / 1600, 0, 0, canvas.height / 900, 0, 0);
 
-    clear = () => {
+    const motion = [];
+    const direction = fromRight ? 1 : -1;
+    for (const [slide, entering] of [[outgoing, false], [incoming, true]]) {
+      const blocks = slide.querySelectorAll(':scope > :not(canvas, header), .case-layout > *, .competition-layout > *');
+      for (const block of blocks) {
+        if (block.matches('.case-layout, .competition-layout')) continue;
+        const distance = block.matches('figure, .competition-views, .resource-cards, .portrait') ? 27 : 13;
+        const shift = (entering ? 1 : -1) * distance * direction;
+        const displaced = { translate: '0 ' + shift + 'px', opacity: 0 };
+        const resting = { translate: '0 0', opacity: 1 };
+        motion.push(block.animate(entering ? [displaced, resting] : [resting, displaced], {
+          duration: duration * (entering ? .76 : .48), delay: entering ? duration * .24 : 0,
+          easing: 'cubic-bezier(.36,0,.2,1)', fill: 'both'
+        }));
+      }
+    }
+
+    cleanup = () => {
       outgoing.hidden = true;
       outgoing.inert = false;
       outgoing.classList.remove('is-outgoing');
       incoming.classList.remove('is-incoming');
-      incoming.style.removeProperty('clip-path');
+      incoming.style.removeProperty('opacity');
+      motion.forEach(animation => animation.cancel());
       onFinish();
+      field.settle();
     };
-
     const start = performance.now();
-    const direction = fromRight ? -1 : 1;
-
     function render(now) {
-      const progress = Math.max(0, (now - start) / duration);
-      if (progress >= 1) return finish();
-      const sweep = 1 - (1 - progress) ** 1.45;
-      const strength = Math.sin(Math.PI * progress) ** .68;
-      const head = -100 + (width + 200) * sweep;
-      const spread = 112 + 80 * strength;
-      const edge = y => head + strength * (89 * Math.sin(y / 148 + progress * 3.2) + 32 * Math.sin(y / 66 - progress * 4));
-      const screenX = x => fromRight ? width - x : x;
-      const anchor = fromRight ? 100 : 0;
-      const points = [`${anchor}% 0%`];
-      for (let row = 0; row <= 36; row++) {
-        const x = screenX(edge(height * row / 36));
-        points.push(`${Math.max(0, Math.min(100, x / width * 100))}% ${row / 36 * 100}%`);
-      }
-      points.push(`${anchor}% 100%`);
-      incoming.style.clipPath = `polygon(${points.join(', ')})`;
-
-      ctx.clearRect(0, 0, width, height);
-      // The leading edge carries a bright crest while the ASCII field trails behind it.
-      for (let y = -8; y <= height + 12; y += 12) {
-        const x = screenX(edge(y));
-        const wash = ctx.createLinearGradient(x - direction * spread, y, x + direction * spread * .42, y);
-        wash.addColorStop(0, 'transparent');
-        wash.addColorStop(.59, `rgb(24 20 31 / ${.66 * strength})`);
-        wash.addColorStop(.73, `rgb(255 148 49 / ${.8 * strength})`);
-        wash.addColorStop(.88, `rgb(255 215 160 / ${.26 * strength})`);
-        wash.addColorStop(1, 'transparent');
-        ctx.fillStyle = wash;
-        ctx.fillRect(x - (fromRight ? spread * .42 : spread), y, spread * 1.42, 13);
-      }
-
-      for (let row = 0; row < 53; row++) {
-        const y = row * 16 - 12;
-        const slope = edge(y + 1) - edge(y - 1);
-        for (let strand = 0; strand < 17; strand++) {
-          const across = (strand - 11.5) / 11.5;
-          const ripple = Math.sin(row * .31 + strand * .8 - progress * 11);
-          const x = screenX(edge(y) + across * spread + across * 13 * ripple);
-          const alpha = strength * (1 - Math.abs(across) * .78) * (.49 + .45 * (ripple + 1) / 2);
-          const symbol = (row + strand * 2) % 12 === 0 ? 3 : Math.abs(slope) < .35 ? 2 : slope * direction > 0 ? 1 : 0;
-          ctx.globalAlpha = alpha;
-          ctx.drawImage(glyphs, symbol * tile, across < -.25 ? 0 : tile, tile, tile,
-            x - tile / 2, y + across * 7 * ripple - tile / 2, tile, tile);
-        }
-      }
-      ctx.globalAlpha = 1;
+      const t = Math.max(0, (now - start) / duration);
+      if (t >= 1) return finish();
+      const p = t * t * (3 - 2 * t);
+      incoming.style.opacity = p;
+      const strength = incoming.matches('.speaker-profile, .task-slide') ? 1 - p : 1;
+      canvas.style.opacity = strength * (outgoing.matches('.speaker-profile, .task-slide') ? p : 1);
+      field.draw(ctx, incoming, now, outgoing, p);
       frame = requestAnimationFrame(render);
     }
-
-    deadline = setTimeout(finish, duration + 120);
+    deadline = setTimeout(finish, duration + 150);
     render(start);
   }
-
   reduced.addEventListener('change', finish);
   document.addEventListener('visibilitychange', () => { if (document.hidden) finish(); });
-  return { enabled: () => !!ctx && !!ink && !reduced.matches && !document.hidden, play, finish };
+  return { enabled: () => !!ctx && !reduced.matches && !document.hidden, play, finish };
 }

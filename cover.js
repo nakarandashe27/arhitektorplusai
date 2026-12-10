@@ -61,7 +61,7 @@
     const printed = surface(pane * 5, height);
     printed.getContext('2d').drawImage(printWord('ЭЙАЙ', 892, 163, color('--fold-ink')), 29, 20);
     ctx.save();
-    ctx.translate(200, 237);
+    ctx.translate(425, 237);
     ctx.beginPath();
     for (let i = 0; i < creases.length; i++) ctx.lineTo(i * pane, creases[i]);
     for (let i = creases.length - 1; i >= 0; i--) ctx.lineTo(i * pane, creases[i] + height);
@@ -89,7 +89,7 @@
     const ctx = canvas.getContext('2d');
     const white = color('--type-light');
     ctx.drawImage(printWord('АРХИТЕКТОР', 1600, 199, white), 0, 0);
-    ctx.drawImage(printWord('И', 167, 162, white), 0, 253);
+    ctx.drawImage(printWord('И', 167, 162, white), 225, 253);
     drawFold(ctx);
     canvas.hidden = false;
     caption.classList.add('visually-hidden');

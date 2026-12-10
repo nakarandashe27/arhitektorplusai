@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/kubgu-mark.png" type="image/png">
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="fields.js" defer></script>
   <script src="waves.js" defer></script>
   <script src="cover.js" defer></script>
   <script src="app.js" defer></script>
@@ -18,8 +19,6 @@
   <main class="preview">
     <div class="stage" id="stage">
       <section class="slide cover" id="a" aria-labelledby="title-a">
-        <canvas class="sea cover-wave" data-wave aria-hidden="true"></canvas>
-        <img class="cover-art" src="assets/styk-portrait.webp" alt="" width="1280" height="1280" fetchpriority="high">
         <header class="masthead">
           <span class="glass-pill">Лекция</span>
           <div class="slide-marks">
@@ -35,11 +34,6 @@
           </h1>
           <p class="cover-question">Как учиться профессии, которая меняется на ходу?</p>
         </div>
-        <footer class="cover-event">
-          <p>Ярослав Уваровский</p>
-          <time class="glass-pill" datetime="2026-12-11">11 декабря 2026</time>
-          <time class="glass-pill cover-time" datetime="14:10">14:10</time>
-        </footer>
       </section>
 
       <section class="slide speaker-profile" id="speaker" aria-labelledby="speaker-title" hidden>
@@ -75,10 +69,10 @@
         <p class="section-name slide-section-name">Выбор инструмента</p>
         <h2 id="route-title">Начните с задачи</h2>
         <div class="route-list">
-          <a href="#site-analysis"><img src="assets/route-tool.webp" alt=""><strong>Информация</strong><span>Найти, разобрать и сопоставить данные об участке</span></a>
-          <a href="#visual"><img src="assets/route-visual.webp" alt=""><strong>Изображения</strong><span>Изменить эскиз или доработать визуализацию</span></a>
-          <a href="#software"><img src="assets/route-software.webp" alt=""><strong>Геометрия</strong><span>Построить модель и проверить её в Rhino или Revit</span></a>
-          <a href="#manege"><img src="assets/route-custom.webp" alt=""><strong>Свои инструменты</strong><span>Собрать скрипт или плагин под повторяющуюся задачу</span></a>
+          <a href="#site-analysis"><img src="assets/route-tool.svg" alt=""><strong>Информация</strong><span>Найти, разобрать и сопоставить данные об участке</span></a>
+          <a href="#visual"><img src="assets/route-visual.svg" alt=""><strong>Изображения</strong><span>Изменить эскиз или доработать визуализацию</span></a>
+          <a href="#software"><img src="assets/route-software.svg" alt=""><strong>Геометрия</strong><span>Построить модель и проверить её в Rhino или Revit</span></a>
+          <a href="#manege"><img src="assets/route-custom.svg" alt=""><strong>Свои инструменты</strong><span>Собрать скрипт или плагин под повторяющуюся задачу</span></a>
         </div>
       </section>
 
@@ -88,7 +82,7 @@
           <h2 id="visual-title">Как управлять изображением?</h2>
           <p class="lead">Редактирование в Photoshop и апскейл в ComfyUI.</p>
         </div>
-        <figure class="chapter-media"><img src="assets/route-visual.webp" alt=""></figure>
+        <figure class="chapter-media"><img src="assets/route-visual.svg" alt=""></figure>
       </section>
 
       <section class="slide case-slide" id="sintez" data-tone="ink" aria-labelledby="sintez-title" hidden>
@@ -136,7 +130,7 @@
           <h2 id="tool-title">Участок в&nbsp;Grasshopper</h2>
           <p class="lead">Застройка, рельеф и пешеходные связи на набережной Амура.</p>
         </div>
-        <figure class="chapter-media"><img src="assets/route-tool.webp" alt=""></figure>
+        <figure class="chapter-media"><img src="assets/route-tool.svg" alt=""></figure>
       </section>
 
       <section class="slide case-slide" id="site-analysis" data-tone="ink" aria-labelledby="site-title" hidden>
@@ -218,7 +212,7 @@
           <h2 id="software-title">Внутри Rhino и&nbsp;Revit</h2>
           <p class="lead">Три башни, фасад, взрыв-схема. От задания к графу, модели и чертежу.</p>
         </div>
-        <div class="chapter-media"><img src="assets/route-software.webp" alt="">
+        <div class="chapter-media"><img src="assets/route-software.svg" alt="">
           <div class="product-marks"><span><img src="assets/brand-rhino.png" alt="">Rhinoceros</span><span><img src="assets/brand-grasshopper.png" alt="">Grasshopper</span><span><img src="assets/brand-revit.png" alt="">Revit</span></div>
         </div>
       </section>
