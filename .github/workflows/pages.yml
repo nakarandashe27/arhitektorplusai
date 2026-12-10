@@ -1,0 +1,48 @@
+name: Publish lecture
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Assemble presentation and videos
+        run: |
+          mkdir _site
+          cp -r .nojekyll index.html *.css *.js assets _site/
+
+          # Reuse the published KАСТ recordings as they were at the time of this adaptation.
+          source="$RUNNER_TEMP/kast-recordings"
+          git init -q "$source"
+          git -C "$source" fetch --depth=1 https://github.com/nakarandashe27/iznanka-raboty-architektora.git 3424e49917e0824f6af1a32d27a3147710acb776
+          git -C "$source" checkout --detach -q FETCH_HEAD
+          rsync -a --ignore-existing --include='*/' --include='*.mp4' --exclude='*' "$source/assets/" _site/assets/
+
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path("_site")
+          videos = re.findall(r'src="(assets/[^"]+\.mp4)"', (root / "index.html").read_text(encoding="utf-8"))
+          missing = [video for video in videos if not (root / video).is_file()]
+          if missing:
+              raise SystemExit("Missing videos: " + ", ".join(missing))
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
