@@ -398,6 +398,12 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 }
 :is(.answer-list, .view-choices) button[aria-pressed="true"] { background: var(--fold-orange); color: var(--fold-ink); border-color: var(--fold-orange); }
 
+.card-tilt {
+  position: relative;
+  z-index: 1;
+  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+
 .controls, .play, #demo-view {
   background: linear-gradient(162deg, rgb(255 250 240 / 14%), transparent 58%), var(--glass-dark);
   box-shadow: var(--glass-sheen), 0 8px 26px rgb(10 5 10 / 29%);
