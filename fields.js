@@ -36,7 +36,6 @@ function createParametricField() {
     glyphs.forEach((g, i) => ink.fillText(g,(i+.5)*tile,(band+.5)*tile));
   });
   const wake = new Float32Array(columns);
-  const impulses = [];
   const choices = new WeakMap();
   let active, frame = 0, suspended = false, lastPaint = 0;
   let choice = 0;
@@ -45,7 +44,8 @@ function createParametricField() {
   const dialog = document.querySelector('#demo-view');
   let mobileAspect = 0, hand = 0, previousHand = 0, targetHand = 0;
   let quiet = false, heldAt = 0, heldDuration = 0;
-  let lastInput = -Infinity, lastX = 0, lastY = 0;
+  const hoverRadius = 210;
+  let pointer = null, pointerTarget = null, contact = 0, tap = null;
   const grid = new Float32Array(rows * columns * 2);
   const oldGrid = new Float32Array(grid.length);
   // Cache a soft knockout around actual lines of copy, including wrapped mobile text.
@@ -69,20 +69,25 @@ function createParametricField() {
     }
   }
 
-  // A tap launches two travelling crests. New samples of a drag leave a short wake.
+  // Only a tap launches a wake. Hover bends the surface locally without adding energy.
   function sampleWake(now) {
     wake.fill(0);
-    while (impulses.length && now - impulses[0].at > 2200) impulses.shift();
-    for (const impulse of impulses) {
-      const age = Math.max(0, now - impulse.at) / 1000;
-      const strength = impulse.strength * Math.exp(-1.85 * age);
-      for (let c = 0; c < columns; c++) {
-        const distance = Math.abs(c / (columns-1) * 1760 - 80 - impulse.x);
-        const offset = (distance - age * 525) / 68;
-        if (Math.abs(offset) < 3)
-          wake[c] += strength * Math.cos(offset * 2.45) * Math.exp(-offset * offset * .62);
+    if (!tap) return;
+    const age = Math.max(0, now - tap.at) / 1000;
+    if (age > 1.15) { tap = null; return; }
+    const strength = 12 * Math.min(1, age / .09) * Math.exp(-2.7 * age);
+    for (let c = 0; c < columns; c++) {
+      const distance = Math.abs(c / (columns-1) * 1760 - 80 - tap.x);
+      const offset = (distance - age * 430) / 82;
+      if (Math.abs(offset) < 3) {
+        wake[c] = strength * Math.cos(offset * 2.15) * Math.exp(-offset * offset * .65);
       }
     }
+  }
+
+  function clearInteraction() {
+    pointer = pointerTarget = tap = null;
+    contact = targetHand = 0;
   }
 
   function sample(slide, time, variant, buffer) {
@@ -97,9 +102,11 @@ function createParametricField() {
         const x = -80 + 1760*u + 32*Math.sin(phase+.8);
         const crest = Math.sin(phase) * (amplitude + 16*Math.sin(u*4.3));
         const y = base + rise*u + depth*w + crest + 12*Math.sin(phase*1.65 + u*2);
+        const weight = pointer ? Math.max(0, 1 - ((x-pointer.x)**2 + (y-pointer.y)**2) / hoverRadius**2) : 0;
+        const ripple = tap ? wake[c] * Math.max(0, 1 - ((y-tap.y) / 245)**2) : 0;
         const i = 2*(r*columns+c);
         buffer[i] = x;
-        buffer[i+1] = y - wake[c]*(.55+.45*Math.sin(Math.PI*v));
+        buffer[i+1] = y - 11 * contact * weight**2 - ripple;
       }
     }
   }
@@ -177,8 +184,15 @@ function createParametricField() {
 
   function tick(now) {
     if (now - lastPaint >= 32) {
-      const follow = 1 - Math.exp(-Math.min(100, now - lastPaint) / 130);
+      const follow = 1 - Math.exp(-Math.min(100, now - lastPaint) / 175);
       lastPaint = now;
+      if (pointerTarget) {
+        pointer ??= { ...pointerTarget };
+        pointer.x += (pointerTarget.x - pointer.x) * follow;
+        pointer.y += (pointerTarget.y - pointer.y) * follow;
+      }
+      contact += ((pointerTarget ? 1 : 0) - contact) * follow;
+      if (!pointerTarget && contact < .005) pointer = null;
       hand += (targetHand - hand) * follow;
       choice += ((choices.get(active) || 0) - choice) * follow;
       draw(ctx, active, now);
@@ -201,8 +215,7 @@ function createParametricField() {
     mobileAspect = mobile.matches && !document.fullscreenElement ? rect.width / rect.height : 0;
     suspended = !!wait;
     measureCopy();
-    impulses.length = 0;
-    lastInput = -Infinity;
+    clearInteraction();
     choice = choices.get(slide) || 0;
     if (slide.matches('.speaker-profile, .task-slide')) canvas.remove();
     else slide.prepend(canvas);
@@ -219,35 +232,40 @@ function createParametricField() {
     else heldDuration += now - heldAt;
     quiet = hold;
     canvas.classList.toggle('is-quiet', hold);
-    if (hold) { impulses.length = 0; cancelAnimationFrame(frame); }
+    if (hold) { clearInteraction(); cancelAnimationFrame(frame); }
     else resume();
   }
   for (const event of ['play', 'pause', 'ended', 'emptied', 'error'])
     stage.addEventListener(event, syncQuiet, true);
   new MutationObserver(syncQuiet).observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
-  function touch(event) {
+  function releasePointer() {
+    pointerTarget = null;
+    targetHand = 0;
+  }
+
+  function approach(event) {
     if (!active || reduce.matches || suspended || quiet) return;
     if (!canvas.isConnected || event.target.closest('.recording, .resource-cards, dialog')) {
-      targetHand = 0;
+      releasePointer();
       return;
     }
     const box = active.getBoundingClientRect();
     const x = (event.clientX-box.left)*width/box.width;
     const y = (event.clientY-box.top)*height/box.height;
     const handWidth = active.classList.contains('case-slide') && !mobileAspect ? 650 : width;
-    targetHand = Math.max(-.5, Math.min(.5, x/handWidth-.5));
-    const now = performance.now(), tap = event.type==='pointerdown';
-    const travel = Math.hypot(x-lastX,y-lastY);
-    if (!tap && (now-lastInput<85 || (now-lastInput<350 && travel<14))) return;
-    if (impulses.length >= 12) impulses.shift();
-    impulses.push({x, at:now, strength:tap ? 105 : Math.min(42,19+travel*.12)});
-    lastInput = now; lastX = x; lastY = y;
+    const nearStudy = Math.max(0, Math.min(1, (y - height * .48) / (height * .26)));
+    targetHand = active.dataset.study ? Math.max(-.5, Math.min(.5, x/handWidth-.5)) * .64 * nearStudy : 0;
+    pointerTarget = {x, y};
+    if (event.type === 'pointerdown' && !event.target.closest('a, button')) {
+      tap = {x, y, at: performance.now()};
+    }
   }
-  stage.addEventListener('pointermove', touch);
-  stage.addEventListener('pointerdown', touch);
-  for (const event of ['pointerleave', 'pointerup', 'pointercancel'])
-    stage.addEventListener(event, () => { targetHand = 0; });
+  stage.addEventListener('pointermove', approach);
+  stage.addEventListener('pointerdown', approach);
+  stage.addEventListener('pointerleave', releasePointer);
+  stage.addEventListener('pointercancel', releasePointer);
+  stage.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') releasePointer(); });
   stage.addEventListener('click', event => {
     const option = event.target.closest('.answer-list button, .view-choices button');
     if (!option || !active) return;
@@ -258,6 +276,6 @@ function createParametricField() {
   document.fonts.ready.then(resize);
   new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', resume);
-  reduce.addEventListener('change', resume);
+  reduce.addEventListener('change', () => { clearInteraction(); resume(); });
   return { show, draw, settle() { suspended = false; resume(); } };
 }

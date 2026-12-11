@@ -51,7 +51,7 @@ function createWaterSurface() {
             + (j + 1 < rows ? height[k + cols] - h : 0);
           const dx = (i * cell - x) / radius;
           const weight = Math.max(0, 1 - dx * dx - dy * dy);
-          const force = 700 * pressure * weight * weight;
+          const force = 160 * pressure * weight * weight;
           velocity[k] += step * (spread * curvature - 7 * h - 3.7 * velocity[k] + force);
         }
       }
@@ -70,7 +70,7 @@ function createWaterSurface() {
     // A shallow contact depression follows the fingertip while the grid
     // carries the slower wake. Both use the same eased pressure and position.
     const contact = Math.max(0, 1 - ((px - x) ** 2 + (py - y) ** 2) / radius ** 2);
-    return 16 * pressure * contact * contact
+    return 4 * pressure * contact * contact
       + (height[k] * (1 - u) + height[k + 1] * u) * (1 - v)
       + (height[k + cols] * (1 - u) + height[k + cols + 1] * u) * v;
   }
