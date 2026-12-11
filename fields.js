@@ -8,16 +8,18 @@ function createParametricField() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   // Center height, rise across the page, fold amplitude, depth and phase.
   const baseline = [791, -65, 66, 122, .5];
+  const modelBand = [884, -52, 43, 82, 1.4];
+  const practiceBand = [757, 140, 50, 93, -1.8];
   const layouts = {
     a: [818, -48, 94, 171, -.5], finish: [809, -80, 68, 153, .2],
     speaker: [725, -150, 100, 160, 0], task: [787, -32, 90, 150, 1],
     question: [793, -250, 85, 142, -.7], route: [845, -32, 61, 110, 0],
     visual: [808, -171, 82, 132, .2], tool: [780, -120, 63, 135, 1.7],
     'try-sintez': [842, -60, 53, 102, -.8],
-    'brusnika-site': [826, -104, 62, 92, 1.5], 'brusnika-lanterns': [836, -77, 64, 106, 0]
+    'brusnika-site': [826, -104, 62, 92, 1.5], 'brusnika-lanterns': [836, -77, 64, 106, 0],
+    software: modelBand, case: modelBand,
+    practice: practiceBand, villa: practiceBand, 'agr-reels': practiceBand, game: practiceBand
   };
-  const modelBand = [884, -52, 43, 82, 1.4];
-  const practiceBand = [757, 140, 50, 93, -1.8];
   const resourceBand = [859, -40, 54, 100, -.8];
   const paperSlides = new Set(['visual', 'tool', 'software']);
   const glyphs = ['·', '/', '\\', '=', '+'];
@@ -84,10 +86,7 @@ function createParametricField() {
   }
 
   function sample(slide, time, variant, buffer) {
-    const name = slide.dataset.study;
-    let profile = baseline;
-    if (name) profile = modelBand;
-    if (['sequence','villa','city','masonry'].includes(name)) profile = practiceBand;
+    let profile = slide.dataset.study ? modelBand : baseline;
     if (slide.matches('.resources, .intensive')) profile = resourceBand;
     const [base, rise, amplitude, depth, offset] = layouts[slide.id] || profile;
     for (let r = 0; r < rows; r++) {

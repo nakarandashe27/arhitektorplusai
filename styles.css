@@ -608,9 +608,21 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
   }
 }
 
-.stage > .slide.is-outgoing { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.stage > .slide.is-incoming { z-index: 2; }
-.slide-wave { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.stage.is-transitioning { isolation: isolate; overflow: hidden; }
+.stage.is-transitioning::before, .stage.is-transitioning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.stage.is-transitioning::before { background: var(--outgoing-backdrop); }
+.stage.is-transitioning::after { background: var(--incoming-backdrop); opacity: var(--backdrop-mix, 0); }
+.slide-wave { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.stage > .slide.is-outgoing { position: absolute; inset: 0; z-index: 2; background: transparent; pointer-events: none; }
+.stage > .slide.is-incoming { z-index: 3; background: transparent; }
+.is-outgoing > header { opacity: calc(1 - var(--backdrop-mix, 0)); }
+.is-incoming > header { opacity: var(--backdrop-mix, 0); }
 
 .parametric-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .is-incoming .parametric-field { visibility: hidden; }

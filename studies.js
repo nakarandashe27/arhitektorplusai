@@ -8,33 +8,22 @@ function sampleCaseStudy(kind, time, hand, buffer, rows, columns, mobileAspect) 
     iso(x-w,y-d,z), iso(x+w,y-d,z), iso(x+w,y+d,z), iso(x-w,y+d,z), iso(x-w,y-d,z)
   ];
   const curve = (steps, fn) => Array.from({length: steps + 1}, (_, i) => fn(i / steps));
-  const wide = ['arcade', 'echo', 'syllabus', 'archive'].includes(kind);
+  const wide = ['echo', 'syllabus', 'archive'].includes(kind);
   function stroke(r) {
     switch (kind) {
-      case 'loft':
       case 'towers': {
-        const triple = kind === 'towers';
-        const i = triple ? Math.floor(r / 10) : 0;
-        const lane = triple ? r % 10 : r;
-        const sides = triple ? 4 + i : 8;
-        const height = triple ? [124,182,150][i] : 165;
+        const i = Math.floor(r / 10);
+        const lane = r % 10;
+        const sides = 4 + i;
+        const height = [124,182,150][i];
         function shell(t, angle) {
-          const radius = (triple ? 58 : 104) * (1 - .30 * Math.sin(t * Math.PI));
+          const radius = 58 * (1 - .30 * Math.sin(t * Math.PI));
           const a = angle + t*(.55+control*1.6) + i*.35;
-          return iso((triple ? (i-1)*150 : 0) + radius*Math.cos(a),radius*.78*Math.sin(a),t*height);
+          return iso((i-1)*150 + radius*Math.cos(a),radius*.78*Math.sin(a),t*height);
         }
-        const floors = triple ? 7 : 22;
+        const floors = 7;
         if (lane < floors) return curve(sides, u => shell(lane/(floors-1),u*tau));
         return curve(16, t => shell(t,(lane-floors)*tau/sides));
-      }
-      case 'facade': {
-        const bay = 33 + control * 7;
-        if (r < 16) {
-          const x = (r - 7.5) * bay, head = 122 + (r % 2)*10;
-          return [iso(x,0,0),iso(x,0,head),iso(x,36,head)];
-        }
-        const level = Math.floor((r-16)/2)*21 + (r%2)*4;
-        return [iso(-7.5*bay,0,level),iso(7.5*bay,0,level),iso(7.5*bay,36,level)];
       }
       case 'explode': {
         const deck = Math.floor(r/5), inset = r%5;
@@ -64,40 +53,11 @@ function sampleCaseStudy(kind, time, hand, buffer, rows, columns, mobileAspect) 
         if (r > 26) return [iso(-end,-10,z),iso(0,-10,z+38),iso(end,-10,z),iso(-end,-10,z)];
         return loop(0,0,z,end,12);
       }
-      case 'sequence': {
-        const shot = Math.floor(r/10), t = r%10/9, x = (shot-1)*157, yaw = (shot-1)*(.35+control*.38);
-        return curve(4,k => {
-          const local = [[-53,0],[53,0],[53,87],[-53,87],[-53,0]][Math.round(k*4)];
-          return iso(x+local[0]*Math.cos(yaw), local[0]*Math.sin(yaw)+t*60, local[1]+t*20);
-        });
-      }
-      case 'villa': {
-        if (r < 12) {
-          const x=(r%6-2.5)*55, y=Math.floor(r/6)*75-36;
-          return [iso(x,y,0),iso(x,y,44)];
-        }
-        if (r < 23) {
-          const z=[46,49,53,64,69,77,91,95,101,109,113][r-12];
-          return loop(0,0,z,160,63);
-        }
-        const edge=(r-26)*4, rise=55 + control*18;
-        return [iso(-132,67+edge,7),iso(-8,67+edge,rise),iso(87,15+edge,2*rise-3)];
-      }
-      case 'city': {
-        const block = Math.floor(r/3), z = r%3 * (15+(block*31%39))*(1+control*.38);
-        const x=(block%5-2)*74, y=(Math.floor(block/5)-.5)*92, half=26+(block%3)*3;
-        const deck=loop(x,y,z,half,27);
-        if (r%3===2) deck.push(iso(x-half,y-27,0));
-        return deck;
-      }
-      case 'masonry':
-      case 'arcade': {
-        const module = Math.floor(r/2), arch = kind === 'arcade';
+      case 'masonry': {
+        const module = Math.floor(r/2);
         const a = module*Math.PI/15, b=a+Math.PI/15-.014;
         const shift=(.5+control)* (module===7 ? 27 : 6);
-        const point = (angle, radius) => arch
-          ? [262+Math.cos(angle)*radius,790-Math.sin(angle)*radius-shift+r%2*10]
-          : iso(Math.cos(angle)*radius,r%2*39,Math.sin(angle)*radius+shift);
+        const point = (angle, radius) => iso(Math.cos(angle)*radius,r%2*39,Math.sin(angle)*radius+shift);
         return [point(a,119),point(a,157),point(b,157),point(b,119),point(a,119)];
       }
       case 'echo': {

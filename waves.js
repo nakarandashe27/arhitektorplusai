@@ -209,6 +209,9 @@ function createSlideTransition(stage, field) {
   }
 
   function play(outgoing, incoming, fromRight, onFinish) {
+    stage.style.setProperty('--outgoing-backdrop', getComputedStyle(outgoing).background);
+    stage.style.setProperty('--incoming-backdrop', getComputedStyle(incoming).background);
+    stage.classList.add('is-transitioning');
     outgoing.classList.add('is-outgoing');
     outgoing.inert = true;
     incoming.classList.add('is-incoming');
@@ -241,7 +244,10 @@ function createSlideTransition(stage, field) {
       outgoing.inert = false;
       outgoing.classList.remove('is-outgoing');
       incoming.classList.remove('is-incoming');
-      incoming.style.removeProperty('opacity');
+      stage.classList.remove('is-transitioning');
+      for (const property of ['--outgoing-backdrop', '--incoming-backdrop', '--backdrop-mix']) {
+        stage.style.removeProperty(property);
+      }
       motion.forEach(animation => animation.cancel());
       onFinish();
       field.settle();
@@ -251,7 +257,7 @@ function createSlideTransition(stage, field) {
       const t = Math.max(0, (now - start) / duration);
       if (t >= 1) return finish();
       const p = t * t * (3 - 2 * t);
-      incoming.style.opacity = p;
+      stage.style.setProperty('--backdrop-mix', p);
       const strength = incoming.matches('.speaker-profile, .task-slide') ? 1 - p : 1;
       canvas.style.opacity = strength * (outgoing.matches('.speaker-profile, .task-slide') ? p : 1);
       field.draw(ctx, incoming, now, outgoing, p);
