@@ -313,6 +313,7 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
 .resource-cards { display: flex; justify-content: center; gap: 1.7cqw; margin-top: .85cqw; }
 .resource-cards a { display: grid; align-content: start; justify-items: center; gap: .65cqw; padding: 1cqw; text-decoration: none; text-align: center; }
 .resource-cards img { display: block; width: var(--qr-size, 17cqw); height: var(--qr-size, 17cqw); padding: .5cqw; background: var(--masthead); object-fit: contain; }
+:where(#play-game, #questions, #contacts, #replay) .resource-cards img { border-radius: min(var(--media-radius), 9%); }
 .resource-cards strong { max-width: 20cqw; font-size: 1.46cqw; line-height: 1.2; }
 .case-credit { --qr-size: 66px; justify-content: flex-start; margin-top: .35cqw; }
 .case-credit a { display: flex; align-items: center; gap: .85cqw; padding: .5cqw .85cqw .5cqw .5cqw; text-align: left; }
