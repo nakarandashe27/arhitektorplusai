@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка подхода · Центр экологии Амура</title>
+  <link rel="stylesheet" href="../../fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101513; color: #edf0e5; font: 16px/1.45 Inter, Arial, sans-serif; color-scheme: dark; }
+    main { width: min(1370px, 100%); margin: auto; padding: clamp(16px, 3vw, 44px); }
+    h1 { margin: .25em 0; font: 740 clamp(26px, 4vw, 53px)/1.08 Unbounded, Arial, sans-serif; }
+    h2 { margin: 0 0 .4em; font-size: 1.15rem; }
+    p { margin: .4em 0; }
+    a { color: #c6ff4a; }
+    button { font: inherit; color: inherit; background: #27382b; border: 1px solid #637765; border-radius: 999px; min-height: 44px; padding: .45em 1em; cursor: pointer; }
+    button:hover, button:focus-visible { background: #ff6646; color: #191914; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: 16px; margin-block: 18px; }
+    section { padding: clamp(10px, 1.2vw, 18px); border: 1px solid #55665a; border-radius: 18px; background: #202b23; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+    #map { cursor: crosshair; }
+    .controls, .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 10px; }
+    .legend, .muted { color: #cbd6c7; font-size: .88rem; }
+    .legend span::before { content: ''; display: inline-block; vertical-align: .12em; width: .75em; height: .75em; margin-right: .4em; border-radius: .2em; background: var(--swatch); }
+    #summary { min-height: 2.9em; margin: .65em 0; font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+  <script src="route-data.js" defer></script>
+  <script src="route-demo.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="../../index.html#site-analysis">← К слайду 11</a>
+    <h1>Проверка подхода к музею</h1>
+    <p>Нажмите на карту дважды, чтобы задать начало и конец линии.</p>
+    <div class="layout">
+      <section aria-label="Карта участка">
+        <canvas id="map" width="780" height="555" role="img" aria-label="Схема пятна музея, четырёх южных точек и зоны коллектора"></canvas>
+        <div class="legend">
+          <span style="--swatch:#79b494">Пятно музея</span>
+          <span style="--swatch:#84bed5">Зона размещения коллектора</span>
+          <span style="--swatch:#e55d3b">Отрезок в зоне</span>
+        </div>
+        <div class="controls">
+          <button type="button" data-route="0">Через зону</button>
+          <button type="button" data-route="1">Прямая к Н4</button>
+        </div>
+      </section>
+      <section aria-labelledby="profile-title">
+        <h2 id="profile-title">Продольный профиль</h2>
+        <canvas id="profile" width="580" height="280" role="img" aria-label="График относительной высоты вдоль выбранной линии"></canvas>
+        <p id="summary" aria-live="polite"></p>
+        <p class="muted">Высота отсчитана от старта в исходных единицах Z DXF. Шаг архивной сетки по плану около 30 м. Для проектных отметок нужна привязанная топосъёмка.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -134,14 +134,40 @@
         <figure class="chapter-media"><img src="assets/route-tool.svg" alt=""></figure>
       </section>
 
-      <section class="slide case-slide" id="site-analysis" data-tone="ink" aria-labelledby="site-title" hidden>
-        <p class="section-name slide-section-name">Свой инструмент</p>
+      <section class="slide case-slide amur-case" id="site-analysis" data-tone="ink" aria-labelledby="site-title" hidden>
+        <p class="section-name slide-section-name">Курсовой проект · Хабаровск</p>
         <div class="case-layout">
-          <div class="case-copy"><h2 id="site-title">Анализ участка</h2><p class="case-question">Застройка, улицы, рельеф и пешеходные связи вокруг участка. Что меняется при настройке охвата?</p></div>
-          <figure class="recording">
-            <div class="movie widescreen"><video preload="none" playsinline poster="assets/site.jpg" src="assets/site.mp4" aria-label="Анализ участка"></video><button class="play" type="button" aria-label="Воспроизвести запись"><span aria-hidden="true"></span></button></div>
-            <figcaption>Хабаровск · Grasshopper<span>1:19</span></figcaption>
-          </figure>
+          <div class="case-copy">
+            <h2 id="site-title">Центр экологии Амура</h2>
+            <p class="case-question">Где провести подходы к двум входам и двум выходам на южной стороне музея?</p>
+            <p class="case-question">ИИ помог свести генплан, IFC и архивный рельеф. Два выступа музея попали в зону размещения коллектора.</p>
+          </div>
+          <div class="competition-views site-views">
+            <figure id="amur-approaches">
+              <a class="site-map-link" href="assets/amur/cea-ground-access.png" target="_blank" rel="noopener" aria-label="Открыть полный план подходов в новой вкладке">
+                <img src="assets/amur/cea-ground-access.png" alt="Четыре южные точки Н1–Н4, пробные трассы от Конечного и местного проезда и резерв связи с набережной">
+              </a>
+              <figcaption>Пробные подходы от Конечного к Н1–Н2 и от местного проезда к Н3–Н4.</figcaption>
+            </figure>
+            <figure id="amur-collector" hidden>
+              <a class="site-map-link" href="assets/amur/cea-collector.png" target="_blank" rel="noopener" aria-label="Открыть полную схему коллектора в новой вкладке">
+                <img src="assets/amur/cea-collector.png" alt="Два пересечения контура музея с зоной коллектора выделены малиновым">
+              </a>
+              <figcaption>При рабочей привязке около 110 м² пятна музея попадает в зону планируемого размещения коллектора.</figcaption>
+            </figure>
+            <figure id="amur-profiles" hidden>
+              <a class="site-map-link" href="assets/amur/cea-lower-access-profiles.png" target="_blank" rel="noopener" aria-label="Открыть полные профили подходов в новой вкладке">
+                <img src="assets/amur/cea-lower-access-profiles.png" alt="Относительные профили нижних подходов по трём архивным сеткам рельефа">
+              </a>
+              <figcaption>Сравнили два старта к Н4 по архивным сеткам. Для проектных отметок нужна привязанная топосъёмка.</figcaption>
+            </figure>
+            <div class="view-choices" role="group" aria-label="Схемы анализа участка">
+              <button type="button" data-panel="amur-approaches" aria-controls="amur-approaches" aria-pressed="true">Подходы</button>
+              <button type="button" data-panel="amur-collector" aria-controls="amur-collector" aria-pressed="false">Коллектор</button>
+              <button type="button" data-panel="amur-profiles" aria-controls="amur-profiles" aria-pressed="false">Профили</button>
+              <a class="amur-demo-link" href="assets/amur/route.html" target="_blank" rel="noopener" aria-label="Открыть демо профиля маршрута">Демо ↗</a>
+            </div>
+          </div>
         </div>
       </section>
 
