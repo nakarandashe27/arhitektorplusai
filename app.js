@@ -47,6 +47,7 @@ function showSlide(index) {
   const incoming = slides[index];
   const fromRight = index > current;
   const animate = previous && slideWave.enabled();
+  const outgoingWave = animate && slideWave.capture(previous);
   const restoreFocus = previous?.contains(document.activeElement);
   const releasePrevious = () => stopPlayback.get(previous)?.forEach(stop => stop());
   document.querySelector('#demo-view[open]')?.close();
@@ -61,7 +62,7 @@ function showSlide(index) {
   if (restoreFocus) headings[index].focus({ preventScroll: true });
   if (matchMedia('(max-width: 650px) and (orientation: portrait)').matches) window.scrollTo(0, 0);
   field.show(incoming, animate);
-  if (animate) slideWave.play(previous, incoming, fromRight, releasePrevious);
+  if (animate) slideWave.play(previous, incoming, outgoingWave, fromRight, releasePrevious);
   waves.forEach(wave => wave.sync());
 }
 

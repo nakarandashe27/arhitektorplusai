@@ -200,6 +200,30 @@ function createSlideTransition(stage, field) {
   const mediaSelector = '.route-list a, .answer-list button, .resource-cards a, .chapter-media > img, .portrait, .competition-views, .recording';
   let cleanup, frame, deadline;
 
+  function capture(slide, selector = '.sea, .parametric-field') {
+    const element = slide.querySelector(selector);
+    if (!element) return;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const stageBounds = stage.getBoundingClientRect();
+    const { opacity, maskImage } = getComputedStyle(element);
+    return { element, x: left - stageBounds.left, y: top - stageBounds.top, width, height, opacity: +opacity, maskImage };
+  }
+
+  function placeSea({ element, x, y, width, height, maskImage }) {
+    // Both seas must paint below both slides' foreground stacking contexts.
+    const slide = element.parentElement;
+    const style = element.style.cssText;
+    Object.assign(element.style, {
+      inset: `${y}px auto auto ${x}px`,
+      width: `${width}px`, height: `${height}px`, maskImage
+    });
+    stage.append(element);
+    return () => {
+      slide.prepend(element);
+      element.style.cssText = style;
+    };
+  }
+
   function finish() {
     if (!cleanup) return;
     cancelAnimationFrame(frame);
@@ -209,13 +233,17 @@ function createSlideTransition(stage, field) {
     cleanup = null;
   }
 
-  function play(outgoing, incoming, fromRight, onFinish) {
+  function play(outgoing, incoming, outgoingWave, fromRight, onFinish) {
     stage.style.setProperty('--outgoing-backdrop', getComputedStyle(outgoing).background);
     stage.style.setProperty('--incoming-backdrop', getComputedStyle(incoming).background);
     stage.classList.add('is-transitioning');
     outgoing.classList.add('is-outgoing');
     outgoing.inert = true;
     incoming.classList.add('is-incoming');
+    const incomingSea = capture(incoming, '.sea');
+    const outgoingSea = outgoingWave?.element.matches('.sea') ? outgoingWave : null;
+    const restoreOutgoing = outgoingSea && placeSea(outgoingSea);
+    const restoreIncoming = incomingSea && placeSea(incomingSea);
     canvas.hidden = false;
     const rect = stage.getBoundingClientRect();
     const scale = Math.min(devicePixelRatio, 1.5);
@@ -270,6 +298,8 @@ function createSlideTransition(stage, field) {
     cleanup = () => {
       outgoing.hidden = true;
       outgoing.inert = false;
+      restoreOutgoing?.();
+      restoreIncoming?.();
       outgoing.classList.remove('is-outgoing');
       incoming.classList.remove('is-incoming');
       stage.classList.remove('is-transitioning');
@@ -285,12 +315,29 @@ function createSlideTransition(stage, field) {
       const t = Math.max(0, (now - start) / duration);
       if (t >= 1) return finish();
       const p = t * t * (3 - 2 * t);
-      field.draw(ctx, incoming, now, outgoing, p);
+      let strength = 1;
+      if (outgoingSea) outgoingSea.element.style.opacity = outgoingSea.opacity * (1 - p);
+      if (incomingSea) {
+        incomingSea.element.style.opacity = incomingSea.opacity * p;
+        ctx.clearRect(0, 0, 1600, 900);
+        strength = 0;
+        if (outgoingWave && !outgoingSea) {
+          // Retain the last painted field, including its response to the pointer.
+          const sx = 1600 / rect.width, sy = 900 / rect.height;
+          ctx.drawImage(outgoingWave.element, outgoingWave.x * sx, outgoingWave.y * sy,
+            outgoingWave.width * sx, outgoingWave.height * sy);
+          strength = outgoingWave.opacity * (1 - p);
+        }
+      } else if (outgoingSea) {
+        field.draw(ctx, incoming, now);
+        strength = p;
+      } else {
+        field.draw(ctx, incoming, now, outgoing, p);
+      }
       // The background stays clear behind cards even while their opacity changes.
       clearBehindMedia();
       stage.style.setProperty('--backdrop-mix', p);
-      const strength = incoming.matches('.speaker-profile, .task-slide') ? 1 - p : 1;
-      canvas.style.opacity = strength * (outgoing.matches('.speaker-profile, .task-slide') ? p : 1);
+      canvas.style.opacity = strength;
       frame = requestAnimationFrame(render);
     }
     deadline = setTimeout(finish, duration + 150);
@@ -298,5 +345,5 @@ function createSlideTransition(stage, field) {
   }
   reduced.addEventListener('change', finish);
   document.addEventListener('visibilitychange', () => { if (document.hidden) finish(); });
-  return { enabled: () => !!ctx && !reduced.matches && !document.hidden, play, finish };
+  return { enabled: () => !!ctx && !reduced.matches && !document.hidden, capture, play, finish };
 }
