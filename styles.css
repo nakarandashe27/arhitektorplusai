@@ -336,8 +336,6 @@ h1, h2 { font: 745 5.4cqw/1.07 var(--heading); letter-spacing: -.055em; }
   font-size: 1.33cqw;
   font-weight: 600;
 }
-.intensive-format li:nth-child(2) { background: var(--fold-orange); color: var(--fold-ink); }
-.intensive-format li:nth-child(3) { background: var(--lime); color: var(--fold-ink); }
 .intensive-kicker, .intensive-tagline { color: var(--muted); font-size: 1.65cqw; }
 .intensive h2 { font-size: 5.55cqw; line-height: 1.06; text-transform: uppercase; }
 .intensive-details {

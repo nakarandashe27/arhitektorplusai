@@ -197,6 +197,7 @@ function createSlideTransition(stage, field) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 940;
+  const mediaSelector = '.route-list a, .answer-list button, .resource-cards a, .chapter-media > img, .portrait, .competition-views, .recording';
   let cleanup, frame, deadline;
 
   function finish() {
@@ -223,6 +224,7 @@ function createSlideTransition(stage, field) {
     ctx.setTransform(canvas.width / 1600, 0, 0, canvas.height / 900, 0, 0);
 
     const motion = [];
+    const foreground = [];
     const direction = fromRight ? 1 : -1;
     for (const [slide, entering] of [[outgoing, false], [incoming, true]]) {
       const blocks = slide.querySelectorAll(':scope > :not(canvas, header), .case-layout > *, .competition-layout > *');
@@ -232,11 +234,37 @@ function createSlideTransition(stage, field) {
         const shift = (entering ? 1 : -1) * distance * direction;
         const displaced = { translate: '0 ' + shift + 'px', opacity: 0 };
         const resting = { translate: '0 0', opacity: 1 };
-        motion.push(block.animate(entering ? [displaced, resting] : [resting, displaced], {
+        const animation = block.animate(entering ? [displaced, resting] : [resting, displaced], {
           duration: duration * (entering ? .76 : .48), delay: entering ? duration * .24 : 0,
           easing: 'cubic-bezier(.36,0,.2,1)', fill: 'both'
-        }));
+        });
+        motion.push(animation);
+        const media = block.matches(mediaSelector) ? [block] : block.querySelectorAll(mediaSelector);
+        for (const element of media) {
+          const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+          foreground.push({ element, animation, entering, radius });
+        }
       }
+    }
+
+    function clearBehindMedia() {
+      if (!foreground.length) return;
+      const bounds = canvas.getBoundingClientRect();
+      ctx.save();
+      ctx.setTransform(canvas.width / bounds.width, 0, 0, canvas.height / bounds.height, 0, 0);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (const {element, animation, entering, radius} of foreground) {
+        const { progress } = animation.effect.getComputedTiming();
+        if (progress === null || progress === (entering ? 0 : 1)) continue;
+        const box = element.getBoundingClientRect();
+        if (box.width && box.height) {
+          ctx.roundRect(box.left - bounds.left, box.top - bounds.top, box.width, box.height, radius);
+        }
+      }
+      ctx.fill();
+      ctx.restore();
     }
 
     cleanup = () => {
@@ -257,10 +285,12 @@ function createSlideTransition(stage, field) {
       const t = Math.max(0, (now - start) / duration);
       if (t >= 1) return finish();
       const p = t * t * (3 - 2 * t);
+      field.draw(ctx, incoming, now, outgoing, p);
+      // The background stays clear behind cards even while their opacity changes.
+      clearBehindMedia();
       stage.style.setProperty('--backdrop-mix', p);
       const strength = incoming.matches('.speaker-profile, .task-slide') ? 1 - p : 1;
       canvas.style.opacity = strength * (outgoing.matches('.speaker-profile, .task-slide') ? p : 1);
-      field.draw(ctx, incoming, now, outgoing, p);
       frame = requestAnimationFrame(render);
     }
     deadline = setTimeout(finish, duration + 150);
